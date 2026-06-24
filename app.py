@@ -1217,71 +1217,118 @@ def tab_environmental(df: pd.DataFrame):
 
 def tab_advanced(df: pd.DataFrame):
     # ── Anomaly Detection ──────────────────────────────────────
+# ── Anomaly Detection ──────────────────────────────────────
     st.markdown('<div class="section-header">🚨 Weather Anomaly Detection</div>', unsafe_allow_html=True)
 
     feat_cols = ["temperature_2m_mean","rain_sum","wind_speed_10m_max","pressure_msl_mean"]
     feat_cols = [c for c in feat_cols if c in df.columns]
-    X = df[feat_cols].fillna(df[feat_cols].median())
 
-    iso = IsolationForest(contamination=0.04, random_state=42)
-    df2 = df.copy()
-    df2["anomaly"] = iso.fit_predict(X)
-    df2["anomaly_label"] = df2["anomaly"].map({1: "Normal", -1: "Anomaly"})
+    if len(df) < 10:
+        st.warning("⚠️ At least 10 records are required for anomaly detection.")
+    else:
+       X = df[feat_cols].fillna(df[feat_cols].median())
 
-    fig = px.scatter(df2, x="date", y="temperature_2m_mean",
-                     color="anomaly_label",
-                     color_discrete_map={"Normal":"#22d3ee","Anomaly":"#fb7185"},
-                     size="rain_sum", size_max=18,
-                     hover_data=["city","wind_speed_10m_max","pressure_msl_mean"],
-                     opacity=0.75)
-    apply_chart_style(fig, 400, "Anomaly Detection — Temperature Timeline")
-    st.plotly_chart(fig, use_container_width=True)
+       iso = IsolationForest(contamination=0.04, random_state=42)
 
-    n_anom = (df2["anomaly"] == -1).sum()
-    st.markdown(f"""<div class="insight-box">
+       df2 = df.copy()
+       df2["anomaly"] = iso.fit_predict(X)
+       df2["anomaly_label"] = df2["anomaly"].map({1: "Normal", -1: "Anomaly"})
+
+       fig = px.scatter(
+        df2,
+        x="date",
+        y="temperature_2m_mean",
+        color="anomaly_label",
+        color_discrete_map={"Normal":"#22d3ee","Anomaly":"#fb7185"},
+        size="rain_sum",
+        size_max=18,
+        hover_data=["city","wind_speed_10m_max","pressure_msl_mean"],
+        opacity=0.75
+    )
+
+       apply_chart_style(fig, 400, "Anomaly Detection — Temperature Timeline")
+       st.plotly_chart(fig, use_container_width=True)
+
+       n_anom = (df2["anomaly"] == -1).sum()
+
+       st.markdown(
+        f"""
+        <div class="insight-box">
         🔍 Isolation Forest detected <strong class="insight-highlight">{n_anom} anomalous days</strong>
-        ({n_anom/len(df2)*100:.1f}% of records). Anomalies are coloured
-        <span style="color:#fb7185;font-weight:600">red</span> above.
-    </div>""", unsafe_allow_html=True)
+        ({n_anom/len(df2)*100:.1f}% of records).
+        </div>
+        """,
+        unsafe_allow_html=True,)
 
     # ── KMeans Clustering ─────────────────────────────────────
+    
     st.markdown('<div class="section-header">🔵 Weather Pattern Clustering</div>', unsafe_allow_html=True)
 
-    k = st.slider("Number of clusters (k)", 2, 8, 4, key="kmeans_k")
-    scaler = StandardScaler()
-    X_s = scaler.fit_transform(X)
-    km = KMeans(n_clusters=k, random_state=42, n_init=10)
-    df2["cluster_num"] = km.fit_predict(X_s)
-    df2["cluster"] = df2["cluster_num"].astype(str)
+    X = df[feat_cols].fillna(df[feat_cols].median())
 
-    fig2 = px.scatter(df2, x="temperature_2m_mean", y="rain_sum",
-                      color="cluster", symbol="city",
-                      color_discrete_sequence=PALETTE,
-                      hover_data=["date","city","wind_speed_10m_max"],
-                      size_max=10, opacity=0.75)
-    apply_chart_style(fig2, 420, f"KMeans Clustering (k={k}) — Temp vs Rain")
-    st.plotly_chart(fig2, use_container_width=True)
+    n_samples = len(X)
 
-    # Cluster profiles
-    cluster_profiles = df2.groupby("cluster")[feat_cols].mean().round(2)
-    st.markdown('<div class="section-header">📋 Cluster Profiles</div>', unsafe_allow_html=True)
-    fig3 = px.parallel_coordinates(
-    df2,
-    dimensions=feat_cols,
-    color="cluster_num",
-    color_continuous_scale=px.colors.sequential.Plasma,
-)
-    apply_chart_style(fig3, 380, "Parallel Coordinates — Cluster Profiles")
-    st.plotly_chart(fig3, use_container_width=True)
+    if n_samples < 3:
+        st.warning("⚠️ At least 3 records are required for clustering.")
+    else:
+        max_clusters = min(8, n_samples)
+
+        k = st.slider(
+        "Number of clusters (k)",
+        min_value=2,
+        max_value=max_clusters,
+        value=min(4, max_clusters),
+        key="kmeans_k"
+    )
+
+        scaler = StandardScaler()
+        X_s = scaler.fit_transform(X)
+
+        km = KMeans(
+        n_clusters=k,
+        random_state=42,
+        n_init=10
+    )
+
+        df2 = df.copy()
+        df2["cluster_num"] = km.fit_predict(X_s)
+        df2["cluster"] = df2["cluster_num"].astype(str)
+
+        fig2 = px.scatter(
+        df2,
+        x="temperature_2m_mean",
+        y="rain_sum",
+        color="cluster",
+        symbol="city",
+        color_discrete_sequence=PALETTE,
+        hover_data=["date","city","wind_speed_10m_max"],
+        opacity=0.75
+    )
+
+        apply_chart_style(fig2, 420, f"KMeans Clustering (k={k}) — Temp vs Rain")
+        st.plotly_chart(fig2, use_container_width=True)
+
+        fig3 = px.parallel_coordinates(
+        df2,
+        dimensions=feat_cols,
+        color="cluster_num",
+        color_continuous_scale=px.colors.sequential.Plasma,
+    )
+
+        apply_chart_style(fig3, 380, "Parallel Coordinates — Cluster Profiles")
+        st.plotly_chart(fig3, use_container_width=True)
 
     # ── Rolling Forecast (linear trend extension) ─────────────
     st.markdown('<div class="section-header">🔮 Simple Trend Forecast</div>', unsafe_allow_html=True)
     city_sel = st.selectbox("Select city for forecast", df["city"].unique(), key="fc_city")
     horizon = st.slider("Forecast horizon (days)", 7, 90, 30, key="fc_horizon")
-
+    
     sub = df[df["city"] == city_sel].sort_values("date")[["date","temperature_2m_mean"]].dropna()
+    if len(sub) < 2:
+        st.warning("⚠️ Not enough data for forecasting.")
+        return 
+    
     sub["t"] = (sub["date"] - sub["date"].min()).dt.days
-
     slope, intercept, r, p, se = stats.linregress(sub["t"], sub["temperature_2m_mean"])
     future_t = np.arange(sub["t"].max() + 1, sub["t"].max() + horizon + 1)
     future_dates = [sub["date"].max() + pd.Timedelta(days=int(x - sub["t"].max()))
@@ -1308,7 +1355,7 @@ def tab_advanced(df: pd.DataFrame):
     st.markdown(f"""<div class="insight-box">
         📐 Linear regression (R²={r**2:.3f}) trend: slope = <strong>{slope:+.3f}°C/day</strong>.
         Forecast reaches <strong class="insight-highlight">{forecast[-1]:.1f}°C</strong>
-        in {horizon} days. Install Prophet (<code>pip install prophet</code>) for seasonal forecasting.
+        in {horizon} days.
     </div>""", unsafe_allow_html=True)
 
 # [Insights Tab]
