@@ -1515,7 +1515,7 @@ def page_analysis():
 
         tab_advanced(filtered_df)
 
-    with tabs[6]:git add .gitignore
+    with tabs[6]:
 
         tab_insights(filtered_df)
 
