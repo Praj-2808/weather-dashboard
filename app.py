@@ -708,6 +708,8 @@ def page_collection():
         "Fetch weather data from Open-Meteo API for multiple cities"
     )
 
+   
+
     # =====================================================
     # SIDEBAR
     # =====================================================
@@ -877,7 +879,28 @@ def page_collection():
                 st.session_state.page = "analysis"
 
                 st.rerun()
-                        
+
+     #footer
+    st.markdown("""
+<style>
+.footer {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    text-align: center;
+    padding: 12px;
+    background-color: #0E1117;
+    color: gray;
+    font-size: 14px;
+    border-top: 1px solid #333;
+}
+</style>
+
+<div class="footer">
+    🌤️ Built with ❤️ using Streamlit • Designed & Developed by Prajakta Mishra
+</div>
+""", unsafe_allow_html=True)                   
 # ═══════════════════════════════════════════════════════════════════════════════
 #  9. PAGE 2: DATA ANALYSIS - SIDEBAR FILTERS
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -1565,7 +1588,28 @@ def page_analysis():
     with tabs[6]:
 
         tab_insights(filtered_df)
+    
+    #footer
+    st.markdown("""
+<style>
+.footer {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    width: 100%;
+    text-align: center;
+    padding: 12px;
+    background-color: #0E1117;
+    color: gray;
+    font-size: 14px;
+    border-top: 1px solid #333;
+}
+</style>
 
+<div class="footer">
+     Built with ❤️ using Streamlit • Designed & Developed by Prajakta Mishra
+</div>
+""", unsafe_allow_html=True)
 # ═══════════════════════════════════════════════════════════════════════════════
 #  11. MAIN APP ROUTER
 # ═══════════════════════════════════════════════════════════════════════════════
