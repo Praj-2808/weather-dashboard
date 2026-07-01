@@ -17,3 +17,4 @@ joblib
 threadpoolctl
 tenacity
 attrs
+statsmodels
