@@ -4,6 +4,9 @@
 
 Weather Analytics Dashboard is an interactive web application developed using Streamlit that enables users to collect, explore, and analyze historical weather data for any location. The application integrates with the Open-Meteo API to retrieve weather observations and provides a comprehensive set of analytical tools for understanding weather patterns and environmental conditions.
 
+##Live Demo
+**Website:** : https://weather-dashboard-prajakta.streamlit.app/
+
 ## Key Features
 
 ### Data Collection
