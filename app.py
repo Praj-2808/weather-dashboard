@@ -515,7 +515,7 @@ def render_kpi_cards(df: pd.DataFrame):
         {
             "icon": "📅",
             "label": "Days in Range",
-            "value": f"{len(df)}",
+            "value": f"{(df['date'].max() - df['date'].min()).days + 1}",
             "color": "green",
             "sub": f"{df['date'].min().strftime('%Y-%m-%d')} to {df['date'].max().strftime('%Y-%m-%d')}",
             "trend": "→"
@@ -904,72 +904,93 @@ def page_collection():
 # ═══════════════════════════════════════════════════════════════════════════════
 #  9. PAGE 2: DATA ANALYSIS - SIDEBAR FILTERS
 # ═══════════════════════════════════════════════════════════════════════════════
-
 def render_analysis_sidebar(df: pd.DataFrame):
     """Render dynamic sidebar for analysis page."""
-    
+
     render_sidebar_header()
     render_page_navigation()
-    
+
     st.sidebar.markdown("### 🔍 Filters")
-    
-    # City filter
+
     cities_all = sorted(df["city"].unique().tolist())
+    min_date = df["date"].min().date()
+    max_date = df["date"].max().date()
+    months_all = sorted(df["month"].unique())
+    month_names = {
+        1: "Jan", 2: "Feb", 3: "Mar", 4: "Apr", 5: "May", 6: "Jun",
+        7: "Jul", 8: "Aug", 9: "Sep", 10: "Oct", 11: "Nov", 12: "Dec"
+    }
+    t_min = float(df["temperature_2m_mean"].min())
+    t_max = float(df["temperature_2m_mean"].max())
+
+    # Initialize session state defaults ONCE (before widgets are created)
+    if "cities_filter" not in st.session_state:
+        st.session_state["cities_filter"] = cities_all
+    if "date_filter" not in st.session_state:
+        st.session_state["date_filter"] = (min_date, max_date)
+    if "months_filter" not in st.session_state:
+        st.session_state["months_filter"] = months_all
+    if "metric_filter" not in st.session_state:
+        st.session_state["metric_filter"] = "Temperature"
+    if "temp_filter" not in st.session_state:
+        st.session_state["temp_filter"] = (t_min, t_max)
+
+    # City filter
     cities_sel = st.sidebar.multiselect(
         "🏙️ Cities",
         cities_all,
-        default=cities_all,
+        key="cities_filter",
         help="Select cities to analyze"
     )
-    
+
     # Date range filter
-    min_date = df["date"].min().date()
-    max_date = df["date"].max().date()
     date_range = st.sidebar.date_input(
         "📅 Date Range",
-        value=(min_date, max_date),
         min_value=min_date,
         max_value=max_date,
+        key="date_filter",
         help="Filter by date range"
     )
-    
+
     # Month filter
-    months_all = sorted(df["month"].unique())
-    month_names = {
-        1:"Jan", 2:"Feb", 3:"Mar", 4:"Apr", 5:"May", 6:"Jun",
-        7:"Jul", 8:"Aug", 9:"Sep", 10:"Oct", 11:"Nov", 12:"Dec"
-    }
     months_sel = st.sidebar.multiselect(
         "🗓️ Months",
         months_all,
-        default=months_all,
+        key="months_filter",
         format_func=lambda x: month_names[x],
         help="Select specific months"
     )
-    
+
     # Metric selector
+    metric_options = ["Temperature", "Rainfall", "Wind Speed", "UV Index", "Visibility", "Pressure"]
     metric_sel = st.sidebar.selectbox(
         "📈 Primary Metric",
-        ["Temperature", "Rainfall", "Wind Speed", "UV Index", "Visibility", "Pressure"],
+        metric_options,
+        key="metric_filter",
         help="Metric for detailed analysis"
     )
-    
+
     # Temperature range
-    t_min = float(df["temperature_2m_mean"].min())
-    t_max = float(df["temperature_2m_mean"].max())
     temp_range = st.sidebar.slider(
         "🌡️ Temperature Range (°C)",
-        t_min, t_max, (t_min, t_max),
+        t_min, t_max,
+        key="temp_filter",
         help="Filter by temperature"
     )
-    
+
     st.sidebar.divider()
-    
-    # Reset filters button
-    if st.sidebar.button("🔄 Reset Filters", use_container_width=True):
-        st.rerun()
-    
+
+    def reset_filters():
+        st.session_state["cities_filter"] = cities_all
+        st.session_state["date_filter"] = (min_date, max_date)
+        st.session_state["months_filter"] = months_all
+        st.session_state["metric_filter"] = "Temperature"
+        st.session_state["temp_filter"] = (t_min, t_max)
+
+    st.sidebar.button("🔄 Reset Filters", use_container_width=True, on_click=reset_filters)
+
     return cities_sel, date_range, months_sel, metric_sel, temp_range
+
 
 def apply_filters(df: pd.DataFrame, cities_sel, date_range, months_sel, temp_range):
     """Apply all filters to dataframe."""
